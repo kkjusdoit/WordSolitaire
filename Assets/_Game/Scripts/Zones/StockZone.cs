@@ -1,11 +1,13 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace SolitaireAssociationJourney
 {
     /// <summary>
     /// 牌库区域：存放未翻开的牌堆
     /// </summary>
+    [RequireComponent(typeof(Image))]
     public class StockZone : BaseZone, IPointerClickHandler
     {
         [Header("Stock Settings")]
@@ -19,35 +21,17 @@ namespace SolitaireAssociationJourney
         }
 
         /// <summary>
-        /// 点击事件处理
+        /// 点击事件处理：当Stock为空时，点击区域可以从Waste重置
         /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
-            OnStockClicked();
-        }
-
-        /// <summary>
-        /// Stock被点击时的处理
-        /// </summary>
-        private void OnStockClicked()
-        {
-            if (CanDraw())
+            // 只有当Stock为空时，点击区域才有效（用于重置）
+            if (cards.Count == 0)
             {
-                // 抽牌
-                if (DrawCard())
-                {
-                    // 通知GameManager步数+1
-                    if (GameManager.Instance != null)
-                    {
-                        GameManager.Instance.OnMoveCompleted();
-                    }
-                }
-            }
-            else
-            {
-                // Stock空了，从Waste重置
+                Debug.Log("Stock is empty, resetting from waste...");
                 ResetFromWaste();
             }
+            // 如果Stock有牌，点击事件会被卡牌本身处理
         }
 
         /// <summary>

@@ -43,20 +43,81 @@ namespace SolitaireAssociationJourney
         }
 
         /// <summary>
-        /// 点击事件处理：用于翻开盖住的牌
+        /// 点击事件处理：用于翻开盖住的牌或从Stock抽牌
         /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
-            // 只有在Tableau中且盖住的牌才能通过点击翻开
             if (cardController == null) return;
 
+            CardModel model = cardController.GetModel();
+            if (model == null) return;
+
+            // 处理Stock中的牌点击
+            if (model.CurrentZone == ZoneType.Stock)
+            {
+                HandleStockCardClick();
+                return;
+            }
+
+            // 处理Tableau中的牌点击
+            if (model.CurrentZone == ZoneType.Tableau)
+            {
+                HandleTableauCardClick();
+                return;
+            }
+        }
+
+        /// <summary>
+        /// 处理Stock中的牌点击：抽牌到Waste
+        /// </summary>
+        private void HandleStockCardClick()
+        {
+            // 找到所在的StockZone
+            StockZone stockZone = GetComponentInParent<StockZone>();
+            if (stockZone == null) return;
+
+            // 检查是否是顶部的牌
+            CardController topCard = stockZone.GetTopCard();
+            if (topCard != cardController)
+            {
+                Debug.Log("Only the top card in Stock can be clicked");
+                return;
+            }
+
+            // 抽牌
+            Debug.Log($"Drawing card from Stock: {cardController.GetModel().Data.displayName}");
+            if (stockZone.DrawCard())
+            {
+                // 通知GameManager步数+1
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.OnMoveCompleted();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 处理Tableau中的牌点击：翻开盖住的牌
+        /// </summary>
+        private void HandleTableauCardClick()
+        {
             // 如果牌已经翻开，不处理
             if (cardController.IsFaceUp()) return;
 
-            // 检查是否在Tableau中
-            if (cardController.GetModel().CurrentZone != ZoneType.Tableau) return;
+            // 找到所在的TableauColumn
+            TableauColumn column = GetComponentInParent<TableauColumn>();
+            if (column == null) return;
+
+            // 检查是否是顶部的牌
+            CardController topCard = column.GetTopCard();
+            if (topCard != cardController)
+            {
+                Debug.Log("Only the top card in Tableau can be flipped");
+                return;
+            }
 
             // 翻开牌
+            Debug.Log($"Flipping card in Tableau: {cardController.GetModel().Data.displayName}");
             cardController.FlipFaceUp();
         }
 
