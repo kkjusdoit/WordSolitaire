@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using TMPro;
 
 namespace SolitaireAssociationJourney
 {
@@ -22,6 +23,11 @@ namespace SolitaireAssociationJourney
                 return instance;
             }
         }
+
+
+        [SerializeField] private TextMeshProUGUI movesText;
+        [SerializeField] private TextMeshProUGUI levelText;
+
 
         [Header("Game Config")]
         [SerializeField] private GameConfig gameConfig;
@@ -379,8 +385,17 @@ namespace SolitaireAssociationJourney
         /// </summary>
         private void UpdateUI()
         {
-            // TODO: 更新步数显示
-            // TODO: 更新其他游戏状态UI
+            // 更新步数显示
+            if (movesText != null)
+            {
+                movesText.text = remainingMoves.ToString();
+            }
+
+            // 更新关卡显示
+            if (levelText != null)
+            {
+                levelText.text = "Level " + gameConfig.currentLevel.ToString();
+            }
         }
 
         /// <summary>

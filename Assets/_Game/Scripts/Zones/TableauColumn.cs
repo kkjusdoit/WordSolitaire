@@ -52,9 +52,12 @@ namespace SolitaireAssociationJourney
 
         public override bool CanAcceptStack(List<CardController> stackingCards)
         {
+            Debug.Log($"TableauColumn.CanAcceptStack - Checking {stackingCards.Count} cards");
+            
             // 空列可以接受任何堆叠
             if (cards.Count == 0)
             {
+                Debug.Log("Empty column, accepting stack");
                 return true;
             }
 
@@ -64,23 +67,31 @@ namespace SolitaireAssociationJourney
             CardModel bottomDragModel = stackingCards[0].GetModel();
             CardModel topModel = topCard.GetModel();
 
+            Debug.Log($"Bottom drag card: {bottomDragModel.Data.displayName} (Category: {bottomDragModel.Data.categoryId}, IsItem: {bottomDragModel.IsItemCard})");
+            Debug.Log($"Top target card: {topModel.Data.displayName} (Category: {topModel.Data.categoryId}, IsItem: {topModel.IsItemCard})");
+
             // 检查堆叠的最底下一张牌是否可以放在顶部牌上
             if (bottomDragModel.IsItemCard && topModel.IsItemCard)
             {
-                return bottomDragModel.IsSameCategory(topModel);
+                bool sameCategory = bottomDragModel.IsSameCategory(topModel);
+                Debug.Log($"Both are items, same category: {sameCategory}");
+                return sameCategory;
             }
 
             if (bottomDragModel.IsCategoryCard && topModel.IsItemCard)
             {
+                Debug.Log("Category card on item card - allowed");
                 return true;
             }
 
+            Debug.Log("Stack rejected - no matching rule");
             return false;
         }
 
         protected override void OnCardAdded(CardController card)
         {
             card.SetParent(transform);
+            card.transform.SetAsLastSibling(); // 确保新添加的卡牌在最上层
             UpdateCardsPositions();
         }
 
@@ -137,6 +148,9 @@ namespace SolitaireAssociationJourney
             {
                 Vector2 position = new Vector2(0, yPos);
                 cards[i].SetPosition(position);
+                
+                // 确保卡牌的层级顺序正确
+                cards[i].transform.SetSiblingIndex(i);
 
                 // 计算下一张牌的位置
                 if (cards[i].IsFaceUp())
@@ -151,26 +165,48 @@ namespace SolitaireAssociationJourney
         }
 
         /// <summary>
+        /// 公共方法：强制更新卡牌位置（用于拖放返回时）
+        /// </summary>
+        public void ForceUpdatePositions()
+        {
+            UpdateCardsPositions();
+        }
+
+        /// <summary>
         /// 检查从指定索引开始的卡牌是否可以整体拖动
         /// </summary>
         public bool CanDragFromIndex(int startIndex)
         {
-            if (startIndex < 0 || startIndex >= cards.Count) return false;
+            if (startIndex < 0 || startIndex >= cards.Count)
+            {
+                Debug.Log($"CanDragFromIndex: Invalid index {startIndex}");
+                return false;
+            }
 
             // 单张牌总是可以拖动
-            if (startIndex == cards.Count - 1) return true;
+            if (startIndex == cards.Count - 1)
+            {
+                Debug.Log($"CanDragFromIndex: Single card at index {startIndex} - allowed");
+                return true;
+            }
 
             // 检查从startIndex到顶部的所有牌是否属于同一类别
             string categoryId = cards[startIndex].GetModel().Data.categoryId;
+            Debug.Log($"CanDragFromIndex: Checking stack from index {startIndex}, base category: {categoryId}");
 
             for (int i = startIndex + 1; i < cards.Count; i++)
             {
-                if (cards[i].GetModel().Data.categoryId != categoryId)
+                string cardCategory = cards[i].GetModel().Data.categoryId;
+                Debug.Log($"  Card {i}: {cards[i].GetModel().Data.displayName}, category: {cardCategory}");
+                
+                if (cardCategory != categoryId)
                 {
+                    Debug.Log($"CanDragFromIndex: Category mismatch at index {i} - rejected");
                     return false;
                 }
             }
 
+            Debug.Log($"CanDragFromIndex: All cards match category {categoryId} - allowed");
             return true;
         }
 

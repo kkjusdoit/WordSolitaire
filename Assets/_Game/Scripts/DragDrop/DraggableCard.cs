@@ -19,6 +19,7 @@ namespace SolitaireAssociationJourney
 
         private Vector2 originalPosition;
         private Transform originalParent;
+        private int[] originalSiblingIndices; // 保存所有拖拽卡牌的原始层级索引
         private bool isDragging = false;
 
         // 拖拽的卡牌列表（可能包含堆叠的多张牌）
@@ -143,12 +144,36 @@ namespace SolitaireAssociationJourney
             // 保存原始状态
             originalPosition = rectTransform.anchoredPosition;
             originalParent = transform.parent;
+            originalSiblingIndices = new int[draggingCards.Count];
+            
+            // 保存所有卡牌的原始层级索引
+            for (int i = 0; i < draggingCards.Count; i++)
+            {
+                originalSiblingIndices[i] = draggingCards[i].transform.GetSiblingIndex();
+            }
 
-            // 设置拖拽时的视觉效果
+            // 设置拖拽时的视觉效果 - 不改变父级，只改变层级顺序
+            // 将所有拖拽的卡牌移到最上层
+            foreach (var card in draggingCards)
+            {
+                card.transform.SetAsLastSibling();
+            }
+            
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0.8f;
                 canvasGroup.blocksRaycasts = false;
+            }
+
+            // 为堆叠的其他卡牌也设置视觉效果
+            for (int i = 1; i < draggingCards.Count; i++)
+            {
+                CanvasGroup cg = draggingCards[i].GetComponent<CanvasGroup>();
+                if (cg != null)
+                {
+                    cg.alpha = 0.8f;
+                    cg.blocksRaycasts = false;
+                }
             }
 
             // 通知DragDropManager开始拖拽
@@ -159,15 +184,19 @@ namespace SolitaireAssociationJourney
         {
             if (!isDragging) return;
 
-            // 移动卡牌
+            // 移动第一张卡牌
             rectTransform.anchoredPosition += eventData.delta / canvas.scaleFactor;
 
-            // 移动堆叠的其他卡牌（如果有）
+            // 移动堆叠的其他卡牌（如果有），保持相对位置
             for (int i = 1; i < draggingCards.Count; i++)
             {
                 CardController card = draggingCards[i];
-                Vector2 offset = new Vector2(0, -i * 30f); // 堆叠偏移
-                card.SetPosition(rectTransform.anchoredPosition + offset);
+                RectTransform cardRect = card.GetComponent<RectTransform>();
+                if (cardRect != null)
+                {
+                    // 同步移动，保持堆叠偏移
+                    cardRect.anchoredPosition += eventData.delta / canvas.scaleFactor;
+                }
             }
         }
 
@@ -182,6 +211,17 @@ namespace SolitaireAssociationJourney
             {
                 canvasGroup.alpha = 1f;
                 canvasGroup.blocksRaycasts = true;
+            }
+
+            // 恢复堆叠卡牌的视觉效果
+            for (int i = 1; i < draggingCards.Count; i++)
+            {
+                CanvasGroup cg = draggingCards[i].GetComponent<CanvasGroup>();
+                if (cg != null)
+                {
+                    cg.alpha = 1f;
+                    cg.blocksRaycasts = true;
+                }
             }
 
             // 通知DragDropManager结束拖拽
@@ -257,8 +297,32 @@ namespace SolitaireAssociationJourney
         /// </summary>
         public void ResetToOriginalPosition()
         {
+            // 重置第一张卡牌
             transform.SetParent(originalParent);
             rectTransform.anchoredPosition = originalPosition;
+            
+            // 重置堆叠的其他卡牌
+            for (int i = 1; i < draggingCards.Count; i++)
+            {
+                CardController card = draggingCards[i];
+                card.SetParent(originalParent);
+            }
+            
+            // 恢复原始的层级索引
+            if (originalSiblingIndices != null)
+            {
+                for (int i = 0; i < draggingCards.Count && i < originalSiblingIndices.Length; i++)
+                {
+                    draggingCards[i].transform.SetSiblingIndex(originalSiblingIndices[i]);
+                }
+            }
+            
+            // 如果原始父级是TableauColumn，触发位置更新
+            TableauColumn tableau = originalParent.GetComponent<TableauColumn>();
+            if (tableau != null)
+            {
+                tableau.ForceUpdatePositions();
+            }
         }
     }
 }

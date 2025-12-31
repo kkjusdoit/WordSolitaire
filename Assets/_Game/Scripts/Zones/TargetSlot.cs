@@ -93,8 +93,73 @@ namespace SolitaireAssociationJourney
 
         public override bool CanAcceptStack(List<CardController> stackingCards)
         {
-            // Target不接受堆叠移动
-            return false;
+            if (stackingCards == null || stackingCards.Count == 0) return false;
+
+            Debug.Log($"TargetSlot.CanAcceptStack - Count: {stackingCards.Count}, IsActive: {isActive}");
+
+            // 如果未激活，检查堆叠是否以Category Card开头
+            if (!isActive)
+            {
+                // 堆叠的第一张必须是Category Card
+                if (!stackingCards[0].GetModel().IsCategoryCard)
+                {
+                    Debug.Log("Stack rejected: First card is not category card when slot inactive");
+                    return false;
+                }
+
+                // 如果只有Category Card，可以接受
+                if (stackingCards.Count == 1)
+                {
+                    Debug.Log("Stack accepted: Single category card");
+                    return true;
+                }
+
+                // 如果有多张牌，后续的牌必须都是同类别的Item Card
+                string categoryId = stackingCards[0].GetModel().Data.categoryId;
+                for (int i = 1; i < stackingCards.Count; i++)
+                {
+                    CardModel model = stackingCards[i].GetModel();
+                    if (!model.IsItemCard || model.Data.categoryId != categoryId)
+                    {
+                        Debug.Log($"Stack rejected: Card {i} is not matching item card");
+                        return false;
+                    }
+                }
+
+                // 检查数量是否超过限制
+                int itemCount = stackingCards.Count - 1; // 减去Category Card
+                if (itemCount > requiredCount)
+                {
+                    Debug.Log($"Stack rejected: Too many items ({itemCount} > {requiredCount})");
+                    return false;
+                }
+
+                Debug.Log("Stack accepted: Category card with matching items");
+                return true;
+            }
+
+            // 如果已激活，所有牌必须是对应类别的Item Card
+            foreach (var card in stackingCards)
+            {
+                CardModel model = card.GetModel();
+                if (!model.IsItemCard || model.Data.categoryId != activeCategoryId)
+                {
+                    Debug.Log($"Stack rejected: Card {model.Data.displayName} doesn't match active category {activeCategoryId}");
+                    return false;
+                }
+            }
+
+            // 检查是否有足够空间
+            int spaceNeeded = stackingCards.Count;
+            int spaceAvailable = requiredCount - CollectedCount;
+            if (spaceNeeded > spaceAvailable)
+            {
+                Debug.Log($"Stack rejected: Not enough space ({spaceNeeded} needed, {spaceAvailable} available)");
+                return false;
+            }
+
+            Debug.Log("Stack accepted: All items match active category and fit");
+            return true;
         }
 
         protected override void OnCardAdded(CardController card)

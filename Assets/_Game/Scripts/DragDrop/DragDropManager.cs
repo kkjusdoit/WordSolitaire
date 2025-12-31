@@ -162,7 +162,7 @@ namespace SolitaireAssociationJourney
                 }
             }
 
-            // 添加到目标区域
+            // 添加到目标区域（目标区域会自动处理位置和父级）
             foreach (var card in draggingCards)
             {
                 targetZone.AddCard(card);
@@ -186,14 +186,19 @@ namespace SolitaireAssociationJourney
             }
 
             // 如果是堆叠拖拽，需要重置所有卡牌的位置
-            for (int i = 1; i < draggingCards.Count; i++)
+            if (sourceZone != null && draggingCards.Count > 1)
             {
-                CardController card = draggingCards[i];
-                TableauColumn column = card.GetComponentInParent<TableauColumn>();
-                if (column != null)
+                // 让源区域重新布局所有卡牌
+                foreach (var card in draggingCards)
                 {
-                    // Tableau会自动更新位置
-                    // 这里可能需要触发更新
+                    card.SetParent(sourceZone.transform);
+                }
+                
+                // 如果是TableauColumn，触发位置更新
+                TableauColumn tableau = sourceZone as TableauColumn;
+                if (tableau != null)
+                {
+                    tableau.ForceUpdatePositions();
                 }
             }
         }

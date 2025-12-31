@@ -7,6 +7,11 @@ namespace SolitaireAssociationJourney
     public class GameConfig
     {
         /// <summary>
+        /// 当前关卡
+        /// </summary>
+        public int currentLevel = 1;
+
+        /// <summary>
         /// 游戏总步数
         /// </summary>
         public int totalMoves = 30;
