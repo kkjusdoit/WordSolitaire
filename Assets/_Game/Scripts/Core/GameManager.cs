@@ -214,18 +214,24 @@ namespace SolitaireAssociationJourney
 
             int cardIndex = 0;
 
-            // 类似蜘蛛纸牌的发牌方式
-            // 前4列发6张牌，后3列发5张牌
+            // 将所有卡牌均分到 n 列 + stock（共 n+1 份）
+            int n = tableauColumns.Count;
+            int totalParts = n + 1; // tableau列数 + stock
+            int cardsPerPart = allCards.Count / totalParts;
+            int remainderCards = allCards.Count % totalParts;
+
+            // 分发卡牌到每一列
             for (int col = 0; col < tableauColumns.Count; col++)
             {
-                int cardsInColumn = (col < 4) ? 6 : 5;
+                // 每列基础卡牌数 + 可能的余数（前几列多分配一张）
+                int cardsInColumn = cardsPerPart + (col < remainderCards ? 1 : 0);
 
                 for (int i = 0; i < cardsInColumn; i++)
                 {
                     if (cardIndex >= allCards.Count) break;
 
                     // 只有每列的最后一张牌（顶部）翻开
-                    bool isFaceUp = (i == cardsInColumn - 1);
+                    bool isFaceUp = false;//(i == cardsInColumn - 1);
                     CreateAndAddCardToZone(allCards[cardIndex], tableauColumns[col], isFaceUp);
                     cardIndex++;
                 }
@@ -235,7 +241,7 @@ namespace SolitaireAssociationJourney
             if (cardIndex > 0)
             {
                 allCards.RemoveRange(0, cardIndex);
-                Debug.Log($"Dealt {cardIndex} cards to tableau, {allCards.Count} cards remaining for stock");
+                Debug.Log($"Dealt {cardIndex} cards to tableau ({cardsPerPart} per column), {allCards.Count} cards remaining for stock");
             }
         }
 
