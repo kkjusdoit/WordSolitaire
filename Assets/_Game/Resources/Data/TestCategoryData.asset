@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e55dbb956111946e6adf9f71cfe54dfa, type: 3}
+  m_Name: TestCategoryData
+  m_EditorClassIdentifier: 
+  categories:
+  - categoryId: CAT_001_COFFEE
+    categoryName: Coffee
+    itemNames:
+    - Latte
+    - Mocha
+    - Espresso
+    - Cappuccino
+  - categoryId: CAT_002_FUEL
+    categoryName: Fuel
+    itemNames:
+    - Gasoline
+    - Diesel
+    - Kerosene
+    - Ethanol
+  - categoryId: CAT_003_FRUIT
+    categoryName: Fruit
+    itemNames:
+    - Apple
+    - Banana
+    - Orange
+    - Grape
+  - categoryId: CAT_004_COLOR
+    categoryName: Color
+    itemNames:
+    - Red
+    - Blue
+    - Green
+    - Yellow
